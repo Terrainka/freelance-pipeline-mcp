@@ -427,6 +427,7 @@ def _hook_stats(name: str, group: list[ProposalRow]) -> HookStats:
         opened=opened,
         not_opened=not_opened,
         unknown=len(group) - known,
+        known=known,
         open_rate=round(100 * opened / known, 1) if known else None,
         replied=sum(p.status in REPLIED for p in group),
     )

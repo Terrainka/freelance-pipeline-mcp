@@ -342,8 +342,11 @@ class HookStats(BaseModel):
     sent: int
     opened: int
     not_opened: int
-    unknown: int = Field(description="Upwork has not shown yet whether it was opened")
-    open_rate: float | None = Field(description="Percent of proposals with a known outcome")
+    unknown: int = Field(description="Proposals where it is not known whether the client opened them")
+    known: int = Field(description="Proposals where it is known whether the client opened them: opened + not_opened")
+    open_rate: float | None = Field(
+        description="opened / known * 100: the share opened among proposals with a known outcome. Null if known is 0"
+    )
     replied: int = Field(description="Interview, offer or hire")
 
 
