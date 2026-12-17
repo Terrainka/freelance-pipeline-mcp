@@ -8,8 +8,9 @@ import functools
 import json
 import logging
 from collections.abc import Callable
-from typing import Annotated, ParamSpec, TypeVar
+from typing import Annotated, Any, ParamSpec, TypeVar
 
+from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
 from mcp.server.mcpserver import (
     AcceptedElicitation,
     Context,
@@ -96,13 +97,24 @@ def _readable_errors(fn: Callable[P, T]) -> Callable[P, T]:
     return wrapper
 
 
-def build_server(pipeline: Pipeline) -> MCPServer:
+def build_server(pipeline: Pipeline, oauth: Any = None) -> MCPServer:
+    """oauth: an OwnerKeyProvider for remote mode with OAuth (claude.ai), or None."""
+    auth = None
+    if oauth is not None:
+        auth = AuthSettings(
+            issuer_url=oauth.issuer,
+            resource_server_url=oauth.resource,
+            validate_token_resource=False,  # the provider checks the token audience itself
+            client_registration_options=ClientRegistrationOptions(enabled=True),
+        )
     mcp = MCPServer(
         "freelance-pipeline",
         title="Freelance Pipeline",
         description="Log and analyse freelance jobs and proposals, with your approval for every write.",
         instructions=INSTRUCTIONS,
         version=__version__,
+        auth=auth,
+        auth_server_provider=oauth,
     )
 
     # --- approval -----------------------------------------------------------

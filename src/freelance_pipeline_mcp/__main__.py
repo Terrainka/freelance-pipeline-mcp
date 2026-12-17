@@ -41,19 +41,23 @@ def main() -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    mcp = build_server(Pipeline(storage))
     if not args.http:
-        mcp.run()
+        build_server(Pipeline(storage)).run()
         return 0
 
     import uvicorn
 
-    from .http import build_http_app
+    from .http import build_http_app, check_token
+    from .oauth import OwnerKeyProvider
 
     token = os.environ.get("FPM_API_TOKEN", "")
     hosts = [h.strip() for h in os.environ.get("FPM_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    public_url = os.environ.get("FPM_PUBLIC_URL", "").strip()
     try:
-        app = build_http_app(mcp, token, hosts)
+        check_token(token)
+        # With a public URL the server also speaks OAuth, so claude.ai can add it as a connector.
+        oauth = OwnerKeyProvider(token, public_url) if public_url else None
+        app = build_http_app(build_server(Pipeline(storage), oauth), token, hosts, oauth)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

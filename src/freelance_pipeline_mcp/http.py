@@ -1,4 +1,4 @@
-"""Remote mode: Streamable HTTP behind a bearer token.
+"""Remote mode: Streamable HTTP behind a bearer token, optionally with OAuth for claude.ai.
 
 The token is a long random secret set in FPM_API_TOKEN (Secret Manager on Cloud Run).
 Every path except /health needs `Authorization: Bearer <token>`.
@@ -14,6 +14,8 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
+
+from .oauth import OwnerKeyProvider, login_routes
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
@@ -52,9 +54,17 @@ class BearerAuth:
         await self.app(scope, receive, send)
 
 
-def build_http_app(mcp: MCPServer, token: str, allowed_hosts: list[str] | None = None) -> ASGIApp:
+def check_token(token: str) -> None:
     if len(token) < MIN_TOKEN_LENGTH:
         raise ValueError(f"FPM_API_TOKEN must be at least {MIN_TOKEN_LENGTH} characters")
+
+
+def build_http_app(
+    mcp: MCPServer, token: str, allowed_hosts: list[str] | None = None, oauth: OwnerKeyProvider | None = None
+) -> ASGIApp:
+    """Without oauth: only the static bearer token. With oauth (built into mcp by build_server):
+    OAuth for claude.ai, and the static token still works as a bearer token."""
+    check_token(token)
 
     @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
     async def health(_: Request) -> Response:
@@ -66,5 +76,7 @@ def build_http_app(mcp: MCPServer, token: str, allowed_hosts: list[str] | None =
         else TransportSecuritySettings(enable_dns_rebinding_protection=False)
     )
     # Stateless: any instance can answer any request, and a restart loses no session.
+    if oauth is not None:
+        mcp.custom_route("/oauth/login", methods=["GET", "POST"], include_in_schema=False)(login_routes(oauth))
     app: Starlette = mcp.streamable_http_app(stateless_http=True, transport_security=security, host="0.0.0.0")
-    return BearerAuth(app, token)
+    return app if oauth is not None else BearerAuth(app, token)

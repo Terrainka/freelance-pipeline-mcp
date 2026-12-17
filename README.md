@@ -108,6 +108,23 @@ Connect Claude Code:
 claude mcp add --transport http freelance-pipeline https://<host>/mcp --header "Authorization: Bearer <token>"
 ```
 
+### OAuth for claude.ai
+
+claude.ai custom connectors sign in with OAuth, not a fixed header. Set `FPM_PUBLIC_URL` to the
+server's public address and the server also becomes its own OAuth 2.1 authorization server:
+
+- discovery (RFC 9728 protected resource metadata, RFC 8414 server metadata), dynamic client
+  registration (RFC 7591), authorization code with PKCE (S256), refresh tokens;
+- the owner approves a connection on a small login page by entering the access key (`FPM_API_TOKEN`);
+- clients may only redirect to Claude's callback (`https://claude.ai/api/mcp/auth_callback`,
+  `https://claude.com/...`) or to a local port;
+- client ids, codes and tokens are signed JWTs, so nothing is lost when Cloud Run stops an idle
+  instance. Codes work once; access tokens last 1 hour, refresh tokens 30 days. Changing
+  `FPM_API_TOKEN` revokes all of them;
+- the access key itself still works as a bearer token, for Claude Code and scripts.
+
+In claude.ai: Settings → Connectors → Add custom connector, URL `https://<host>/mcp`, then Connect.
+
 ### Docker
 
 ```
@@ -126,7 +143,7 @@ shared with, and the token comes from Secret Manager:
 ```
 gcloud run deploy freelance-pipeline --source . --region europe-west1 \
   --service-account <name>@<project>.iam.gserviceaccount.com \
-  --set-env-vars FPM_SPREADSHEET_ID=<id> \
+  --set-env-vars FPM_SPREADSHEET_ID=<id>,FPM_PUBLIC_URL=https://<service-url> \
   --set-secrets FPM_API_TOKEN=fpm-api-token:latest \
   --max-instances 1 --allow-unauthenticated
 ```
