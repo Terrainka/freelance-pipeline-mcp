@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freelance-pipeline-mcp"
+version = "0.1.0"
+description = "MCP server that lets Claude log and analyse freelance jobs and proposals in Google Sheets, with human approval for every write."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "mcp>=2.3,<3",
+    "gspread>=6.2,<7",
+    "google-auth>=2.40",
+    "pydantic>=2.12",
+    "tenacity>=9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=1"]
+
+[project.scripts]
+freelance-pipeline-mcp = "freelance_pipeline_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

@@ -1,0 +1,13 @@
+.venv
+.git
+.pytest_cache
+**/__pycache__
+*.egg-info
+*.db
+.env
+private
+secrets
+scripts
+tests
+*service-account*.json
+credentials*.json
